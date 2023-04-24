@@ -134,7 +134,7 @@ int kvm__get_vm_type(struct kvm *kvm)
 	return KVM_VM_TYPE_ARM_IPA_SIZE(ipa_bits);
 }
 
-void kvm__arch_enable_mte(struct kvm *kvm)
+static void kvm__arch_enable_mte(struct kvm *kvm)
 {
 	struct kvm_enable_cap cap = {
 		.cap = KVM_CAP_ARM_MTE,
@@ -159,4 +159,9 @@ void kvm__arch_enable_mte(struct kvm *kvm)
 		die_perror("KVM_ENABLE_CAP(KVM_CAP_ARM_MTE)");
 
 	pr_debug("MTE capability enabled");
+}
+
+void __kvm__arm_init(struct kvm *kvm)
+{
+	kvm__arch_enable_mte(kvm);
 }
