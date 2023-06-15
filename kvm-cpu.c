@@ -153,6 +153,7 @@ void kvm_cpu__pause_vm(struct kvm_cpu *vcpu)
 
 void kvm_cpu__continue_vm(struct kvm_cpu *vcpu)
 {
+	vcpu->paused = false;
 	kvm__continue(vcpu->kvm);
 }
 
