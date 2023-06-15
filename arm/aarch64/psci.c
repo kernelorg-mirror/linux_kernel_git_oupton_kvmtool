@@ -68,7 +68,8 @@ static void reset_cpu_with_context(struct kvm_cpu *vcpu, u64 entry_addr, u64 ctx
 {
 	struct kvm_one_reg reg;
 
-	kvm_cpu__arm_reset(vcpu);
+	if (ioctl(vcpu->vcpu_fd, KVM_ARM_VCPU_INIT, &vcpu->init))
+		die_perror("KVM_ARM_VCPU_INIT failed");
 
 	reg = (struct kvm_one_reg) {
 		.id	= ARM64_CORE_REG(regs.pc),
