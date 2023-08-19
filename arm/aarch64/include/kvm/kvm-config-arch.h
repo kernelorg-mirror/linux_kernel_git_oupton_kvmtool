@@ -15,6 +15,10 @@ int vcpu_affinity_parser(const struct option *opt, const char *arg, int unset);
 	OPT_CALLBACK('\0', "vcpu-affinity", kvm, "cpulist",  		\
 			"Specify the CPU affinity that will apply to "	\
 			"all VCPUs", vcpu_affinity_parser, kvm),	\
+	OPT_BOOLEAN('\0', "vcpu-pinned", &(cfg)->vcpu_pinned,		\
+			"1:1 pin vCPUs to CPUs in the vcpu-affinity"	\
+			"list. You must specify at least as many CPUs"	\
+			"as vCPUs in the vcpu-affinity list."),		\
 	OPT_U64('\0', "kaslr-seed", &(cfg)->kaslr_seed,			\
 			"Specify random seed for Kernel Address Space "	\
 			"Layout Randomization (KASLR)"),		\

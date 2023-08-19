@@ -153,17 +153,53 @@ int kvm_cpu__configure_features(struct kvm_cpu *vcpu)
 	return 0;
 }
 
+static cpu_set_t *kvm_cpu__get_affinity(struct kvm_cpu *vcpu)
+{
+	size_t setsize = CPU_ALLOC_SIZE(NR_CPUS);
+	cpu_set_t *affinity = CPU_ALLOC(NR_CPUS);
+	struct kvm *kvm = vcpu->kvm;
+	unsigned long nr_cpus;
+	int i;
+
+	if (!kvm->arch.vcpu_affinity_cpuset || !affinity)
+		return NULL;
+
+	CPU_ZERO_S(CPU_ALLOC_SIZE(NR_CPUS), affinity);
+
+	if (!kvm->cfg.arch.vcpu_pinned) {
+		CPU_OR_S(setsize, affinity, affinity, kvm->arch.vcpu_affinity_cpuset);
+		return affinity;
+	}
+
+	for (i = 0, nr_cpus = 0; i < NR_CPUS; i++) {
+		if (!CPU_ISSET_S(i, setsize, kvm->arch.vcpu_affinity_cpuset))
+			continue;
+
+		if (nr_cpus == vcpu->cpu_id) {
+			CPU_SET_S(i, setsize, affinity);
+			return affinity;
+		}
+
+		nr_cpus++;
+	}
+
+	die("Invalid vcpu-affinity mask for vcpu pinning");
+	return NULL;
+}
+
 void kvm_cpu__reset_vcpu(struct kvm_cpu *vcpu)
 {
 	struct kvm *kvm = vcpu->kvm;
 	cpu_set_t *affinity;
 	int ret;
 
-	affinity = kvm->arch.vcpu_affinity_cpuset;
+	affinity = kvm_cpu__get_affinity(vcpu);
 	if (affinity) {
 		ret = sched_setaffinity(0, sizeof(cpu_set_t), affinity);
 		if (ret == -1)
 			die_perror("sched_setaffinity");
+
+		CPU_FREE(affinity);
 	}
 
 	if (kvm->cfg.arch.aarch32_guest)

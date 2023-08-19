@@ -15,6 +15,7 @@ struct kvm_config_arch {
 	u64		fw_addr;
 	bool no_pvtime;
 	bool		in_kernel_smccc;
+	bool		vcpu_pinned;
 };
 
 int irqchip_parser(const struct option *opt, const char *arg, int unset);
