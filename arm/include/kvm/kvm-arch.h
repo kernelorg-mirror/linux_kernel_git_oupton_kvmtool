@@ -84,6 +84,10 @@
 
 #define ARCH_HAS_PCI_EXP	1
 
+#define MAX_PAGE_SIZE	SZ_64K
+
+#define ARCH_HAS_CFG_RAM_ADDRESS	1
+
 static inline bool arm_addr_in_ioport_region(u64 phys_addr)
 {
 	u64 limit = KVM_IOPORT_AREA + ARM_IOPORT_SIZE;
