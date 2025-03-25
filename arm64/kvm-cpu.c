@@ -1,3 +1,4 @@
+#include "hypercalls.h"
 #include "kvm/kvm.h"
 #include "kvm/kvm-cpu.h"
 #include "kvm/virtio.h"
@@ -219,7 +220,10 @@ void kvm_cpu__delete(struct kvm_cpu *vcpu)
 
 bool kvm_cpu__handle_exit(struct kvm_cpu *vcpu)
 {
-	return false;
+	if (vcpu->kvm_run->exit_reason != KVM_EXIT_HYPERCALL)
+		return false;
+
+	return kvm_cpu__handle_hypercall(vcpu);
 }
 
 void kvm_cpu__show_page_tables(struct kvm_cpu *vcpu)

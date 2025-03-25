@@ -1,3 +1,4 @@
+#include "hypercalls.h"
 #include "kvm/kvm.h"
 #include "kvm/term.h"
 #include "kvm/util.h"
@@ -11,6 +12,7 @@
 #include <linux/cpumask.h>
 #include <linux/kernel.h>
 #include <linux/kvm.h>
+#include <linux/rbtree.h>
 #include <linux/sizes.h>
 
 #include <asm/image.h>
@@ -467,10 +469,11 @@ int kvm__get_vm_type(struct kvm *kvm)
 	return KVM_VM_TYPE_ARM_IPA_SIZE(ipa_bits);
 }
 
-static int kvm__arch_free_kernel_header(struct kvm *kvm)
+static int kvm__arch_teardown(struct kvm *kvm)
 {
+	kvm__teardown_hypercalls(kvm);
 	free(kernel_header);
 
 	return 0;
 }
-late_exit(kvm__arch_free_kernel_header);
+late_exit(kvm__arch_teardown);

@@ -169,6 +169,7 @@ endif
 # ARM64
 ifeq ($(ARCH), arm64)
 	DEFINES		+= -DCONFIG_ARM64
+	OBJS		+= arm64/hypercalls.o
 	OBJS		+= arm64/fdt.o
 	OBJS		+= arm64/gic.o
 	OBJS		+= arm64/gicv2m.o
