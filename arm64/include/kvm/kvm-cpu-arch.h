@@ -13,6 +13,22 @@
 #define ARM_CPU_CTRL		3, 0, 1, 0
 #define ARM_CPU_CTRL_SCTLR_EL1	0
 
+static inline __u64 __core_reg_id(__u64 offset)
+{
+	__u64 id = KVM_REG_ARM64 | KVM_REG_ARM_CORE | offset;
+
+	if (offset < KVM_REG_ARM_CORE_REG(fp_regs))
+		id |= KVM_REG_SIZE_U64;
+	else if (offset < KVM_REG_ARM_CORE_REG(fp_regs.fpsr))
+		id |= KVM_REG_SIZE_U128;
+	else
+		id |= KVM_REG_SIZE_U32;
+
+	return id;
+}
+
+#define ARM64_CORE_REG(x) __core_reg_id(KVM_REG_ARM_CORE_REG(x))
+
 struct kvm_cpu {
 	pthread_t	thread;
 
@@ -66,5 +82,27 @@ static inline bool kvm_cpu__emulate_mmio(struct kvm_cpu *vcpu, u64 phys_addr,
 unsigned long kvm_cpu__get_vcpu_mpidr(struct kvm_cpu *vcpu);
 int kvm_cpu__setup_pvtime(struct kvm_cpu *vcpu);
 int kvm_cpu__teardown_pvtime(struct kvm *kvm);
+
+#define kvm_cpu__get_one_reg(vcpu, reg, p)			\
+do {								\
+	struct kvm_one_reg __r = {				\
+		.id	= (reg),				\
+		.addr	= (u64)(p),				\
+	};							\
+								\
+	if (ioctl(vcpu->vcpu_fd, KVM_GET_ONE_REG, &__r))	\
+		die_perror("KVM_GET_ONE_REG: "#reg);		\
+} while (0)
+
+#define kvm_cpu__set_one_reg(vcpu, reg, p)			\
+do {								\
+	struct kvm_one_reg __r = {				\
+		.id	= (reg),				\
+		.addr	= (u64)(p),				\
+	};							\
+								\
+	if (ioctl(vcpu->vcpu_fd, KVM_SET_ONE_REG, &__r))	\
+		die_perror("KVM_SET_ONE_REG: "#reg);		\
+} while (0)
 
 #endif /* ARM_COMMON__KVM_CPU_ARCH_H */
