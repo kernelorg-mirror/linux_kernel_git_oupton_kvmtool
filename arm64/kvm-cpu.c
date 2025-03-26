@@ -110,6 +110,34 @@ static int kvm_cpu__configure_features(struct kvm_cpu *vcpu)
 	return 0;
 }
 
+static struct kvm_reg_list *reg_list;
+
+static void kvm_cpu__init_reg_list(struct kvm_cpu *vcpu)
+{
+	struct kvm_reg_list len = {};
+
+	if (!ioctl(vcpu->vcpu_fd, KVM_GET_REG_LIST, &len) || errno != E2BIG)
+		die_perror("KVM_GET_REG_LIST");
+
+	reg_list = calloc(1, sizeof(*reg_list) + len.n * sizeof(__u64));
+	if (!reg_list)
+		die("calloc");
+
+	reg_list->n = len.n;
+	if (ioctl(vcpu->vcpu_fd, KVM_GET_REG_LIST, reg_list))
+		die_perror("KVM_GET_REG_LIST");
+}
+
+bool kvm_cpu__has_one_reg(struct kvm_cpu *vcpu, u64 reg)
+{
+	for (size_t i = 0; i < reg_list->n; i++) {
+		if (reg_list->reg[i] == reg)
+			return true;
+	}
+
+	return false;
+}
+
 struct kvm_cpu *kvm_cpu__arch_init(struct kvm *kvm, unsigned long cpu_id)
 {
 	struct kvm_arm_target *target = NULL;
@@ -205,6 +233,11 @@ struct kvm_cpu *kvm_cpu__arch_init(struct kvm *kvm, unsigned long cpu_id)
 	if (kvm_cpu__configure_features(vcpu))
 		die("Unable to configure requested vcpu features");
 
+	if (vcpu->cpu_id != 0)
+		return vcpu;
+
+	kvm_cpu__init_reg_list(vcpu);
+	kvm_cpu__setup_hypercalls(vcpu);
 	return vcpu;
 }
 
@@ -215,6 +248,10 @@ void kvm_cpu__arch_nmi(struct kvm_cpu *cpu)
 void kvm_cpu__delete(struct kvm_cpu *vcpu)
 {
 	kvm_cpu__teardown_pvtime(vcpu->kvm);
+
+	if (vcpu->cpu_id == 0)
+		free(reg_list);
+
 	free(vcpu);
 }
 

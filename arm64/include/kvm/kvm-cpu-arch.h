@@ -82,6 +82,7 @@ static inline bool kvm_cpu__emulate_mmio(struct kvm_cpu *vcpu, u64 phys_addr,
 unsigned long kvm_cpu__get_vcpu_mpidr(struct kvm_cpu *vcpu);
 int kvm_cpu__setup_pvtime(struct kvm_cpu *vcpu);
 int kvm_cpu__teardown_pvtime(struct kvm *kvm);
+bool kvm_cpu__has_one_reg(struct kvm_cpu *vcpu, u64 reg);
 
 #define kvm_cpu__get_one_reg(vcpu, reg, p)			\
 do {								\
