@@ -90,6 +90,8 @@ void kvm__teardown_hypercalls(struct kvm *kvm)
 {
 	struct hypercall_desc *cur, *next;
 
+	kvm__teardown_pv_cpuid(kvm);
+
 	rbtree_postorder_for_each_entry_safe(cur, next, &hypercall_tree, node) {
 		rb_erase(&cur->node, &hypercall_tree);
 		free(cur);
@@ -169,4 +171,5 @@ void kvm_cpu__setup_hypercalls(struct kvm_cpu *vcpu)
 		return;
 
 	kvm_cpu__setup_kvm_hyp_features(vcpu);
+	kvm_cpu__setup_pv_cpuid(vcpu);
 }
