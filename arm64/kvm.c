@@ -119,6 +119,23 @@ static void kvm__arch_enable_mte(struct kvm *kvm)
 	pr_debug("MTE capability enabled");
 }
 
+#define APPLE_VIRT_TSO_IO	0x61
+#define APPLE_VIRT_TSO_ENABLE	_IOW(APPLE_VIRT_TSO_IO, 0x00, int *)
+
+static void kvm__arch_enable_tso(struct kvm *kvm)
+{
+	int fd;
+
+	fd = open("/dev/apple_virt_tso", O_RDWR);
+	if (fd < 0)
+		die_perror("open()");
+
+	if (ioctl(fd, APPLE_VIRT_TSO_ENABLE, &kvm->vm_fd))
+		die_perror("APPLE_VIRT_TSO_ENABLE");
+
+	close(fd);
+}
+
 void kvm__arch_init(struct kvm *kvm)
 {
 	/* Create the virtual GIC. */
@@ -126,6 +143,7 @@ void kvm__arch_init(struct kvm *kvm)
 		die("Failed to create virtual GIC");
 
 	kvm__arch_enable_mte(kvm);
+	kvm__arch_enable_tso(kvm);
 }
 
 static u64 kvm__arch_get_payload_region_size(struct kvm *kvm)
